@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت روستاها</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-20 hidden lg:hidden transition-opacity"></div>
+        
+        <aside id="sidebar" class="fixed lg:static inset-y-0 right-0 w-64 bg-[#1a202c] text-white transform translate-x-full lg:translate-x-0 transition-transform duration-300 z-30 flex flex-col shadow-2xl">
+            <!-- Logo -->
+            <div class="p-6 border-b border-gray-700 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/30">
+                        <i class="fas fa-leaf text-xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-lg">سامانه هاویرکشت</h2>
+                        <p class="text-xs text-gray-400">پنل مدیریت</p>
+                    </div>
+                </div>
+                <button onclick="toggleSidebar()" class="lg:hidden text-gray-400 hover:text-white">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="flex-1 overflow-y-auto py-6 px-3 space-y-2 custom-scrollbar">
+                <a href="dashboard.html" class="flex items-center gap-3 px-4 py-3 text-gray-300 hover:bg-gray-700 hover:text-white rounded-xl transition-all group">
+                    <i class="fas fa-th-large w-6"></i>
+                    <span>داشبورد</span>
+                </a>
+
+                <div class="pt-4 pb-2 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider">داده‌های اولیه</div>
+                
+                <a href="#" class="flex items-center gap-3 px-4 py-3 text-gray-300 hover:bg-gray-700 hover:text-white rounded-xl transition-all">
+                    <i class="fas fa-seedling w-6"></i>
+                    <span>ثبت سال زراعی</span>
+                </a>
+                
+                <a href="province.html" class="flex items-center gap-3 px-4 py-3 text-gray-300 hover:bg-gray-700 hover:text-white rounded-xl transition-all">
+                    <i class="fas fa-map-marked-alt w-6"></i>
+                    <span>ثبت استان</span>
+                </a>
+
+                <a href="#" class="flex items-center gap-3 px-4 py-3 text-gray-300 hover:bg-gray-700 hover:text-white rounded-xl transition-all">
+                    <i class="fas fa-city w-6"></i>
+                    <span>ثبت شهرستان</span>
+                </a>
+
+                <a href="villages.html" class="flex items-center gap-3 px-4 py-3 bg-blue-600 text-white shadow-lg shadow-blue-900/50 rounded-xl transition-all">
+                    <i class="fas fa-home w-6"></i>
+                    <span>ثبت روستا</span>
+                </a>
+            </nav>
+
+            <!-- User Profile -->
+            <div class="p-4 border-t border-gray-700 bg-[#151a23]">
+                <button onclick="logout()" class="w-full flex items-center justify-center gap-2 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white py-2 rounded-lg transition-all text-sm font-medium">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>خروج از حساب</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col h-full overflow-hidden bg-gray-50/50">
+            <!-- Header -->
+            <header class="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-6 shadow-sm z-10">
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2 text-gray-500 hover:bg-gray-100 rounded-lg">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <h1 class="text-xl font-bold text-gray-800">مدیریت روستاها</h1>
+                </div>
+                
+                <button onclick="openModal()" class="hidden sm:flex bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg gap-2 items-center text-sm font-medium transition-all shadow-lg shadow-blue-200">
+                    <i class="fas fa-plus"></i>
+                    <span>افزودن روستا</span>
+                </button>
+            </header>
+
+            <!-- Content -->
+            <div class="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar">
+                
+                <!-- Table Section -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="p-5 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gray-50/30">
+                        <h2 class="font-bold text-gray-800 flex items-center gap-2">
+                            <i class="fas fa-list text-blue-500"></i>
+                            لیست روستاهای ثبت شده
+                        </h2>
+                        <button onclick="openModal()" class="sm:hidden w-full bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">
+                            <i class="fas fa-plus ml-1"></i> افزودن
+                        </button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="text-xs text-gray-500 uppercase bg-gray-50/50 border-b border-gray-100">
+                                <tr>
+                                    <th class="p-4 text-right font-semibold">نام روستا</th>
+                                    <th class="p-4 text-right font-semibold">شهرستان</th>
+                                    <th class="p-4 text-right font-semibold">تاریخ ایجاد</th>
+                                    <th class="p-4 text-center font-semibold w-24">عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody" class="divide-y divide-gray-100">
+                                <!-- Data will be inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div id="loadingState" class="hidden p-12 text-center text-gray-400">
+                        <i class="fas fa-circle-notch fa-spin text-3xl mb-3 text-blue-500"></i>
+                        <p>در حال دریافت اطلاعات...</p>
+                    </div>
+                    <!-- Empty State -->
+                    <div id="emptyState" class="hidden p-12 text-center">
+                        <p class="text-gray-500 font-medium">هیچ روستایی یافت نشد</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal -->
+    <div id="modalOverlay" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl">
+            <div class="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 rounded-t-2xl">
+                <h3 class="text-lg font-bold text-gray-800">ثبت روستای جدید</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">نام روستا</label>
+                    <input id="villageName" type="text" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-blue-500 outline-none" placeholder="مثلاً: احمدآباد">
+                </div>
+                <div>
+                    <label class="block text-gray-700 text-sm font-bold mb-2">شهرستان</label>
+                    <select id="citySelect" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-blue-500 outline-none bg-white">
+                        <option value="">در حال بارگذاری...</option>
+                    </select>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button onclick="closeModal()" class="flex-1 py-3 px-4 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50">انصراف</button>
+                    <button onclick="addVillage()" class="flex-1 py-3 px-4 bg-blue-600 text-white rounded-xl hover:bg-blue-700">ذخیره</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Files (Config must be first) -->
+    <script src="js/config.js"></script>
+    <script src="js/villages.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</body>
+</html>
