@@ -1,175 +1,145 @@
-// villages.js
-
-const token = checkAuth(); // از config.js
-let currentPage = 1;
-const pageSize = 50; // مقدار استاندارد برای هماهنگی با API
+// js/province.js
+let allProvinces = [];
 
 document.addEventListener('DOMContentLoaded', () => {
-    loadVillages(currentPage);
-    loadCities(); // لود کردن لیست شهرها برای فرم افزودن
+    if (!localStorage.getItem('accessToken')) {
+        window.location.href = 'index.html';
+        return;
+    }
+    loadProvinces();
 });
 
-// دریافت لیست شهرها برای دراپ‌داون فرم
-async function loadCities() {
-    try {
-        const response = await fetch(`${BASE_URL}/city/`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (response.ok) {
-            const cities = await response.json();
-            const citySelect = document.getElementById('citySelect');
-            let options = '<option value="">انتخاب شهرستان...</option>';
-            cities.forEach(city => {
-                // فرض بر این است که آبجکت شهر دارای id و title/name است
-                options += `<option value="${city.id}">${city.title || city.name}</option>`;
-            });
-            citySelect.innerHTML = options;
-        }
-    } catch (error) {
-        console.error("خطا در بارگذاری لیست شهرها:", error);
-    }
-}
-
-async function loadVillages(page = 1) {
-    currentPage = page;
-    const tableBody = document.getElementById('tableBody');
-    const loadingState = document.getElementById('loadingState');
-    const emptyState = document.getElementById('emptyState');
-
-    tableBody.innerHTML = '';
-    loadingState.classList.remove('hidden');
-    emptyState.classList.add('hidden');
+async function loadProvinces() {
+    const tableBody = document.getElementById('table-body');
+    if(!tableBody) return;
 
     try {
-        // اعمال صفحه‌بندی مشابه استان‌ها
-        const response = await fetch(`${BASE_URL}/village/?page=${currentPage}&size=${pageSize}`, {
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Accept': 'application/json'
-            }
+        const response = await fetch(`${API_BASE_URL}/province/`, {
+            method: 'GET',
+            headers: getHeaders()
         });
 
         if (response.ok) {
             const data = await response.json();
-            // مدیریت فرمت‌های مختلف پاسخ سرور (Array یا Object دارای items)
-            const items = Array.isArray(data) ? data : (data.items || []);
+            // طبق swagger خروجی PaginatedResponse است و لیست در data.items قرار دارد
+            allProvinces = data.items || []; 
+            renderTable(allProvinces);
             
-            if (items.length === 0) {
-                emptyState.classList.remove('hidden');
-            } else {
-                renderTable(items);
-            }
+            const totalCount = document.getElementById('total-count');
+            if(totalCount) totalCount.innerText = data.total || allProvinces.length;
+
         } else if (response.status === 401) {
-            logout();
+            logout(); // توکن منقضی شده
         } else {
-            console.error("خطا در دریافت اطلاعات. وضعیت:", response.status);
-            emptyState.innerHTML = '<p class="text-red-500">خطا در دریافت اطلاعات روستاها.</p>';
-            emptyState.classList.remove('hidden');
+            tableBody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-red-500">خطا در دریافت اطلاعات</td></tr>';
         }
     } catch (error) {
-        console.error('خطا در برقراری ارتباط:', error);
-        emptyState.innerHTML = '<p class="text-red-500">خطا در برقراری ارتباط با سرور.</p>';
-        emptyState.classList.remove('hidden');
-    } finally {
-        loadingState.classList.add('hidden');
+        console.error(error);
+        tableBody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-red-500">خطا در اتصال به سرور</td></tr>';
     }
 }
 
-function renderTable(items) {
-    const tableBody = document.getElementById('tableBody');
-    
-    tableBody.innerHTML = items.map(item => {
-        const provinceTitle = item.province || "نامشخص";
-        const shamsiDate = item.created_at || "---";
+function renderTable(provinces) {
+    const tableBody = document.getElementById('table-body');
+    tableBody.innerHTML = '';
 
-        return `
-            <tr class="hover:bg-gray-50 border-b border-gray-100 last:border-0 transition-colors">
-                <td class="p-4 text-right text-gray-700 font-medium">${provinceTitle}</td>
-                <!-- خانه‌ی مربوط به شهرستان از اینجا حذف شد -->
-                <td class="p-4 text-right text-gray-500 dir-ltr">${shamsiDate}</td>
-                <td class="p-4 text-center">
-                    <button onclick="deleteProvince('${provinceTitle}')" class="text-gray-400 hover:text-red-500 transition-colors p-1" title="حذف">
-                        <i class="fas fa-trash-alt"></i>
-                    </button>
-                </td>
-            </tr>
+    if (provinces.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-gray-500">هیچ استانی ثبت نشده است</td></tr>';
+        return;
+    }
+
+    provinces.forEach((item, index) => {
+        const row = document.createElement('tr');
+        row.className = 'hover:bg-gray-50 transition-colors';
+
+        // چون سرور خودش تاریخ شمسی می‌فرستد، مستقیم از آن استفاده می‌کنیم
+        const dateStr = item.created_at ? item.created_at : '-';
+
+        row.innerHTML = `
+            <td class="px-6 py-4 text-sm text-gray-600">${index + 1}</td>
+            <td class="px-6 py-4 text-sm font-medium text-gray-800">${item.province}</td>
+            <td class="px-6 py-4 text-sm text-gray-500" dir="ltr" style="text-align: right;">${dateStr}</td>
+            <td class="px-6 py-4 text-sm">
+                <button onclick="deleteProvince('${item.province}')" class="text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-all" title="حذف">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            </td>
         `;
-    }).join('');
+        tableBody.appendChild(row);
+    });
 }
 
 
-async function addVillage() {
-    const nameInput = document.getElementById('villageName');
-    const citySelect = document.getElementById('citySelect');
 
-    const name = nameInput.value.trim();
-    const cityId = citySelect.value;
-
-    if (!name || !cityId) return alert('لطفا نام روستا و شهرستان را انتخاب کنید');
-
-    try {
-        const response = await fetch(`${BASE_URL}/village/`, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                name: name,
-                city_id: parseInt(cityId)
-            })
-        });
-
-        if (response.ok) {
-            alert('روستا با موفقیت ثبت شد');
-            closeModal();
-            loadVillages(1);
-        } else {
-            const err = await response.json();
-            alert(err.detail || 'خطا در ثبت روستا');
-        }
-    } catch (error) {
-        alert('خطا در ارتباط با سرور');
-    }
-}
-
-async function deleteVillage(id) {
-    if (!confirm('آیا از حذف این روستا مطمئن هستید؟')) return;
-
-    try {
-        const response = await fetch(`${BASE_URL}/village/${id}`, {
-            method: 'DELETE',
-            headers: {
-                'Authorization': `Bearer ${token}`
-            }
-        });
-
-        if (response.ok) {
-            alert('روستا حذف شد');
-            loadVillages(currentPage);
-        } else {
-            const err = await response.json();
-            alert(err.detail || 'خطا در حذف');
-        }
-    } catch (error) {
-        alert('خطا در ارتباط با سرور');
-    }
-}
-
-// مدیریت مودال
+// مدال
+const modal = document.getElementById('add-modal');
 function openModal() {
-    document.getElementById('modalOverlay').classList.remove('hidden');
-    document.getElementById('modalOverlay').classList.add('flex');
-    document.getElementById('villageName').value = '';
-    document.getElementById('citySelect').value = '';
-    document.getElementById('villageName').focus();
+    modal.classList.remove('hidden');
+    // انیمیشن کوچک
+    setTimeout(() => {
+        modal.classList.remove('opacity-0');
+        modal.querySelector('div[class*="transform"]').classList.remove('scale-95');
+        modal.querySelector('div[class*="transform"]').classList.add('scale-100');
+    }, 10);
 }
 
 function closeModal() {
-    document.getElementById('modalOverlay').classList.add('hidden');
-    document.getElementById('modalOverlay').classList.remove('flex');
+    modal.classList.add('opacity-0');
+    modal.querySelector('div[class*="transform"]').classList.remove('scale-100');
+    modal.querySelector('div[class*="transform"]').classList.add('scale-95');
+    setTimeout(() => {
+        modal.classList.add('hidden');
+        document.getElementById('provinceName').value = '';
+    }, 300);
 }
 
-document.getElementById('modalOverlay').addEventListener('click', function(e) {
-    if (e.target === this) closeModal();
-});
+async function saveProvince() {
+    const nameInput = document.getElementById('provinceName');
+    const name = nameInput.value.trim();
+
+    if (!name) {
+        showError('لطفاً نام استان را وارد کنید');
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/province/`, {
+            method: 'POST',
+            headers: getHeaders(),
+            body: JSON.stringify({ province: name }) // کلید province
+        });
+
+        if (response.ok) {
+            showSuccess('استان با موفقیت ثبت شد');
+            closeModal();
+            loadProvinces();
+        } else {
+            const errData = await response.json();
+            showError('خطا در ثبت: ' + (errData.detail || 'مشکلی پیش آمد'));
+        }
+    } catch (error) {
+        showError('خطا در ارتباط با سرور');
+    }
+}
+
+async function deleteProvince(provinceName) {
+    const result = await confirmDelete('حذف استان', `آیا از حذف استان "${provinceName}" مطمئن هستید؟`);
+    
+    if (result.isConfirmed) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/province/${provinceName}`, {
+                method: 'DELETE',
+                headers: getHeaders()
+            });
+
+            if (response.ok) {
+                showSuccess('استان حذف شد');
+                loadProvinces();
+            } else {
+                showError('خطا در حذف استان');
+            }
+        } catch (error) {
+            showError('خطا در ارتباط با سرور');
+        }
+    }
+}

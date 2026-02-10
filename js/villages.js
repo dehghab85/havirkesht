@@ -1,182 +1,239 @@
-// villages.js
-
-const token = checkAuth(); // از config.js
-let currentPage = 1;
-const pageSize = 50; 
+// js/villages.js
 
 document.addEventListener('DOMContentLoaded', () => {
-    loadVillages(currentPage);
-    loadCities(); // برای پر کردن دراپ‌داون فرم افزودن
+    // 1. بررسی توکن
+    const token = localStorage.getItem('accessToken');
+    if (!token) {
+        window.location.href = 'index.html';
+        return;
+    }
+
+    // 2. اجرای توابع بارگذاری
+    loadCities(); 
+    loadVillages();
 });
 
-// ۱. دریافت لیست شهرها برای فرم (Dropdown)
+// نکته: خط تعریف API_BASE_URL حذف شد چون قبلاً در فایل‌های دیگر تعریف شده است.
+
+// نام تابع را تغییر دادیم تا تداخل ایجاد نشود
+function getAuthHeaders() {
+    const token = localStorage.getItem('accessToken');
+    return {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+    };
+}
+
+// دریافت شهرها برای پر کردن لیست کشویی
 async function loadCities() {
+    const citySelect = document.getElementById('citySelect');
+    if (!citySelect) return;
+
     try {
-        const response = await fetch(`${BASE_URL}/city/`, {
-            headers: { 'Authorization': `Bearer ${token}` }
+        // از متغیر سراسری API_BASE_URL استفاده می‌کنیم
+        const response = await fetch(`${API_BASE_URL}/city/`, {
+            headers: getAuthHeaders()
         });
         if (response.ok) {
-            const cities = await response.json();
-            const citySelect = document.getElementById('citySelect');
-            let options = '<option value="">انتخاب شهرستان...</option>';
+            const data = await response.json();
+            const cities = Array.isArray(data) ? data : (data.items || []);
             
-            // مدیریت اینکه پاسخ شهرها هم ممکن است آبجکت یا آرایه باشد
-            const cityItems = Array.isArray(cities) ? cities : (cities.items || []);
-            
-            cityItems.forEach(city => {
-                options += `<option value="${city.id}">${city.title || city.name}</option>`;
+            citySelect.innerHTML = '<option value="">انتخاب کنید...</option>';
+            cities.forEach(city => {
+                const opt = document.createElement('option');
+                opt.value = city.id;
+                // نمایش نام شهر (چه در فیلد city باشد چه name)
+                opt.textContent = city.city || city.name || 'بدون نام'; 
+                citySelect.appendChild(opt);
             });
-            citySelect.innerHTML = options;
         }
-    } catch (error) {
-        console.error("خطا در بارگذاری لیست شهرها:", error);
+    } catch (err) {
+        console.error("Error loading cities", err);
     }
 }
 
-// ۲. دریافت لیست روستاها با صفحه‌بندی
-async function loadVillages(page = 1) {
-    currentPage = page;
-    const tableBody = document.getElementById('tableBody');
-    const loadingState = document.getElementById('loadingState');
-    const emptyState = document.getElementById('emptyState');
-
-    tableBody.innerHTML = '';
-    loadingState.classList.remove('hidden');
-    emptyState.classList.add('hidden');
+// دریافت و نمایش لیست روستاها
+async function loadVillages() {
+    const tableBody = document.getElementById('table-body');
+    if (!tableBody) return;
 
     try {
-        const response = await fetch(`${BASE_URL}/village/?page=${currentPage}&size=${pageSize}`, {
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Accept': 'application/json'
-            }
+        const response = await fetch(`${API_BASE_URL}/village/`, {
+            headers: getAuthHeaders()
         });
 
         if (response.ok) {
             const data = await response.json();
+            const items = Array.isArray(data) ? data : (data.items || []);
             
-            // حل مشکل TypeError: استخراج آرایه از داخل آبجکت پاسخ سرور
-            const items = data.items || (Array.isArray(data) ? data : []);
+            // بروزرسانی تعداد کل
+            const totalCount = (typeof data.total !== 'undefined') ? data.total : items.length;
+            const totalEl = document.getElementById('total-count');
+            if(totalEl) totalEl.innerText = totalCount;
+
+            tableBody.innerHTML = '';
             
             if (items.length === 0) {
-                emptyState.classList.remove('hidden');
-            } else {
-                renderTable(items);
+                tableBody.innerHTML = '<tr><td colspan="4" class="text-center py-6 text-gray-500">هیچ روستایی ثبت نشده است</td></tr>';
+                return;
             }
+
+            items.forEach((item, index) => {
+                // *** اصلاح نام شهر طبق JSON ارسالی شما ***
+                // اگر فیلد city یک رشته باشد، آن را نشان می‌دهیم
+                let cityName = '-';
+                if (typeof item.city === 'string') {
+                    cityName = item.city;
+                } else if (item.city && item.city.city) {
+                    cityName = item.city.city; // اگر آبجکت باشد
+                } else if (item.city_name) {
+                    cityName = item.city_name;
+                }
+
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-0';
+                row.innerHTML = `
+                    <td class="px-6 py-4 text-sm text-gray-600">${index + 1}</td>
+                    <td class="px-6 py-4 text-sm font-medium text-gray-800">${item.village}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500">${cityName}</td>
+                    <td class="px-6 py-4 text-sm">
+                        <button onclick="deleteVillage('${item.village}')" class="text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition-all" title="حذف">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
         } else if (response.status === 401) {
-            logout();
-        } else {
-            console.error("خطای سرور:", response.status);
-            emptyState.innerHTML = '<p class="text-red-500">خطا در دریافت اطلاعات روستاها.</p>';
-            emptyState.classList.remove('hidden');
+            localStorage.removeItem('accessToken');
+            window.location.href = 'index.html';
         }
     } catch (error) {
-        console.error('خطا در ارتباط:', error);
-        emptyState.innerHTML = '<p class="text-red-500">خطا در برقراری ارتباط با سرور.</p>';
-        emptyState.classList.remove('hidden');
-    } finally {
-        loadingState.classList.add('hidden');
+        console.error(error);
+        tableBody.innerHTML = '<tr><td colspan="4" class="text-center py-6 text-red-500">خطا در اتصال به سرور</td></tr>';
     }
 }
 
-// ۳. رندر کردن جدول
-function renderTable(items) {
-    const tableBody = document.getElementById('tableBody');
-    
-    tableBody.innerHTML = items.map(item => {
-        const villageName = item.name || item.village || "نامشخص";
-        const cityName = item.city_name || item.city || "-";
-        
-        // نمایش مستقیم تاریخ (چون سرور شمسی می‌فرستد)
-        const shamsiDate = item.created_at || "---";
+// --- توابع مربوط به مودال ---
 
-        return `
-            <tr class="hover:bg-gray-50 border-b border-gray-100 last:border-0 transition-colors">
-                <td class="p-4 text-right text-gray-700 font-medium">${villageName}</td>
-                <td class="p-4 text-right text-gray-600">${cityName}</td>
-                <td class="p-4 text-right text-gray-500 dir-ltr">${shamsiDate}</td>
-                <td class="p-4 text-center">
-                    <button onclick="deleteVillage(${item.id})" class="text-gray-400 hover:text-red-500 transition-colors p-1" title="حذف">
-                        <i class="fas fa-trash-alt"></i>
-                    </button>
-                </td>
-            </tr>
-        `;
-    }).join('');
+const modal = document.getElementById('add-modal');
+
+function openModal() {
+    if(!modal) return;
+    modal.classList.remove('hidden');
+    setTimeout(() => {
+        modal.classList.remove('opacity-0');
+        const content = modal.querySelector('div[class*="transform"]');
+        if(content) {
+            content.classList.remove('scale-95');
+            content.classList.add('scale-100');
+        }
+    }, 10);
 }
 
-// ۴. افزودن روستای جدید
-async function addVillage() {
+function closeModal() {
+    if(!modal) return;
+    modal.classList.add('opacity-0');
+    const content = modal.querySelector('div[class*="transform"]');
+    if(content) {
+        content.classList.remove('scale-100');
+        content.classList.add('scale-95');
+    }
+    setTimeout(() => {
+        modal.classList.add('hidden');
+        const vName = document.getElementById('villageName');
+        const cSelect = document.getElementById('citySelect');
+        if(vName) vName.value = '';
+        if(cSelect) cSelect.value = '';
+    }, 300);
+}
+
+// تابع ذخیره روستا
+async function saveVillage() {
     const nameInput = document.getElementById('villageName');
     const citySelect = document.getElementById('citySelect');
+    
+    if(!nameInput || !citySelect) return;
 
     const name = nameInput.value.trim();
     const cityId = citySelect.value;
 
-    if (!name || !cityId) return alert('لطفا نام روستا و شهرستان را وارد کنید');
+    if (!name || !cityId) {
+        if(typeof Swal !== 'undefined') {
+            Swal.fire({ icon: 'warning', title: 'خطا', text: 'لطفاً نام روستا و شهر را وارد کنید' });
+        } else {
+            alert('لطفاً نام روستا و شهر را وارد کنید');
+        }
+        return;
+    }
 
     try {
-        const response = await fetch(`${BASE_URL}/village/`, {
+        const response = await fetch(`${API_BASE_URL}/village/`, {
             method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                name: name,
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ 
+                village: name,
                 city_id: parseInt(cityId)
             })
         });
 
         if (response.ok) {
-            alert('روستا با موفقیت ثبت شد');
+            if(typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'success', title: 'موفق', text: 'روستا با موفقیت ثبت شد', timer: 1500, showConfirmButton: false });
+            } else {
+                alert('ثبت شد');
+            }
             closeModal();
-            loadVillages(1);
+            loadVillages();
         } else {
             const err = await response.json();
-            alert(err.detail || 'خطا در ثبت روستا');
+            const msg = err.detail || 'خطا در ثبت';
+            if(typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: 'خطا', text: msg });
+            else alert(msg);
         }
     } catch (error) {
+        console.error(error);
         alert('خطا در ارتباط با سرور');
     }
 }
 
-// ۵. حذف روستا
-async function deleteVillage(id) {
-    if (!confirm('آیا از حذف این روستا مطمئن هستید؟')) return;
-
-    try {
-        const response = await fetch(`${BASE_URL}/village/${id}`, {
-            method: 'DELETE',
-            headers: { 'Authorization': `Bearer ${token}` }
+// تابع حذف روستا
+async function deleteVillage(villageName) {
+    let isConfirmed = false;
+    
+    if(typeof Swal !== 'undefined') {
+        const result = await Swal.fire({
+            title: 'آیا مطمئن هستید؟',
+            text: `روستای "${villageName}" حذف خواهد شد!`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'بله، حذف کن',
+            cancelButtonText: 'انصراف'
         });
+        isConfirmed = result.isConfirmed;
+    } else {
+        isConfirmed = confirm(`آیا از حذف ${villageName} مطمئن هستید؟`);
+    }
 
-        if (response.ok) {
-            alert('روستا حذف شد');
-            loadVillages(currentPage);
-        } else {
-            const err = await response.json();
-            alert(err.detail || 'خطا در حذف');
+    if (isConfirmed) {
+        try {
+            const response = await fetch(`${API_BASE_URL}/village/${villageName}`, {
+                method: 'DELETE',
+                headers: getAuthHeaders()
+            });
+
+            if (response.ok) {
+                if(typeof Swal !== 'undefined') Swal.fire('حذف شد!', 'روستا با موفقیت حذف شد.', 'success');
+                loadVillages();
+            } else {
+                const err = await response.json();
+                if(typeof Swal !== 'undefined') Swal.fire('خطا', err.detail || 'مشکلی پیش آمد', 'error');
+                else alert(err.detail);
+            }
+        } catch (error) {
+            alert('خطا در ارتباط با سرور');
         }
-    } catch (error) {
-        alert('خطا در ارتباط با سرور');
     }
 }
-
-// مدیریت مودال
-function openModal() {
-    document.getElementById('modalOverlay').classList.remove('hidden');
-    document.getElementById('modalOverlay').classList.add('flex');
-    document.getElementById('villageName').value = '';
-    document.getElementById('citySelect').value = '';
-    document.getElementById('villageName').focus();
-}
-
-function closeModal() {
-    document.getElementById('modalOverlay').classList.add('hidden');
-    document.getElementById('modalOverlay').classList.remove('flex');
-}
-
-document.getElementById('modalOverlay').addEventListener('click', function(e) {
-    if (e.target === this) closeModal();
-});

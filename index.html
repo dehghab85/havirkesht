@@ -3,76 +3,48 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>سامانه هاویرکشت | ورود</title>
+    <title>ورود به سامانه | هاویرکشت</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
     <style>
         body { font-family: 'Vazirmatn', sans-serif; }
     </style>
 </head>
-<body class="bg-gradient-to-br from-blue-50 to-indigo-50 min-h-screen flex items-center justify-center p-4">
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
 
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-white/50">
-        <!-- Header -->
-        <div class="bg-blue-600 p-8 text-center relative overflow-hidden">
-            <div class="absolute inset-0 bg-pattern opacity-10"></div>
-            <div class="relative z-10">
-                <div class="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4 backdrop-blur-sm">
-                    <i class="fas fa-leaf text-4xl text-white"></i>
-                </div>
-                <h1 class="text-3xl font-bold text-white mb-2">هاویر کشت</h1>
-                <p class="text-blue-100">سامانه جامع مدیریت کشاورزی</p>
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-100">
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-100 text-blue-600 mb-4">
+                <i class="fas fa-seedling text-3xl"></i>
             </div>
+            <h1 class="text-2xl font-bold text-gray-800">سامانه هاویرکشت</h1>
+            <p class="text-gray-500 mt-2 text-sm">لطفاً برای دسترسی به پنل وارد شوید</p>
         </div>
 
-        <!-- Form -->
-        <div class="p-8">
-            <form onsubmit="login(event)" class="space-y-6">
-                <div>
-                    <label class="block text-gray-700 text-sm font-bold mb-2" for="username">
-                        نام کاربری
-                    </label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400">
-                            <i class="fas fa-user"></i>
-                        </span>
-                        <input class="w-full px-10 py-3 rounded-lg border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all text-left dir-ltr" 
-                               id="username" type="text" placeholder="Username" required>
-                    </div>
+        <form id="login-form" class="space-y-6">
+            <div>
+                <label for="username" class="block text-sm font-medium text-gray-700 mb-2">نام کاربری</label>
+                <div class="relative">
+                    <input type="text" id="username" class="block w-full pr-4 pl-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors" placeholder="نام کاربری">
                 </div>
+            </div>
 
-                <div>
-                    <label class="block text-gray-700 text-sm font-bold mb-2" for="password">
-                        رمز عبور
-                    </label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400">
-                            <i class="fas fa-lock"></i>
-                        </span>
-                        <input class="w-full px-10 py-3 rounded-lg border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all text-left dir-ltr" 
-                               id="password" type="password" placeholder="Password" required>
-                    </div>
+            <div>
+                <label for="password" class="block text-sm font-medium text-gray-700 mb-2">رمز عبور</label>
+                <div class="relative">
+                    <input type="password" id="password" class="block w-full pr-4 pl-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors" placeholder="رمز عبور">
                 </div>
+            </div>
 
-                <button id="submitBtn" type="submit" 
-                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition-all transform hover:scale-[1.02] active:scale-[0.98] shadow-lg hover:shadow-blue-500/30 flex items-center justify-center">
-                    <span id="btnText">ورود به پنل</span>
-                    <span id="btnLoader" class="hidden">
-                        <i class="fas fa-circle-notch fa-spin"></i>
-                    </span>
-                </button>
-            </form>
-        </div>
-        
-        <!-- Footer -->
-        <div class="bg-gray-50 p-4 text-center border-t border-gray-100">
-            <p class="text-xs text-gray-500">تمامی حقوق محفوظ است © ۱۴۰۴</p>
-        </div>
+            <button type="submit" id="login-btn" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition-all">
+                ورود به سامانه
+            </button>
+        </form>
     </div>
 
-    <!-- اتصال به فایل جاوااسکریپت -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="js/config.js"></script>
     <script src="js/login.js"></script>
-
 </body>
 </html>

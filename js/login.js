@@ -1,74 +1,63 @@
-const BASE_URL = "https://edu-api.havirkesht.ir";
-
-// اگر کاربر لاگین است، مستقیم برود به صفحه استان
+// js/login.js
 document.addEventListener('DOMContentLoaded', () => {
-    const token = localStorage.getItem('token');
-    if (token) {
+    // چک کردن توکن فعلی
+    if (localStorage.getItem('accessToken')) {
         window.location.href = 'province.html';
+        return;
     }
-});
 
-async function login(event) {
-    event.preventDefault();
-    
-    const submitBtn = document.getElementById('submitBtn');
-    const btnText = document.getElementById('btnText');
-    const btnLoader = document.getElementById('btnLoader');
-    const usernameInput = document.getElementById('username');
-    const passwordInput = document.getElementById('password');
+    const loginForm = document.getElementById('login-form');
+    if (!loginForm) return;
 
-    // شروع لودینگ
-    submitBtn.disabled = true;
-    btnText.classList.add('hidden');
-    btnLoader.classList.remove('hidden');
+    loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
 
-    const formData = new FormData();
-    formData.append('username', usernameInput.value);
-    formData.append('password', passwordInput.value);
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value.trim();
+        const loginBtn = document.getElementById('login-btn');
 
-    try {
-        const response = await fetch(`${BASE_URL}/token`, {
-            method: 'POST',
-            body: formData
-        });
-
-        const data = await response.json();
-
-        if (response.ok) {
-            // ورود موفق
-            localStorage.setItem('token', data.access_token);
-            
-            await Swal.fire({
-                icon: 'success',
-                title: 'خوش آمدید!',
-                text: 'ورود موفقیت‌آمیز بود',
-                timer: 1000,
-                showConfirmButton: false
-            });
-            
-            // هدایت به صفحه استان‌ها
-            window.location.href = 'province.html';
-            
-        } else {
-            // *** اصلاح شده: استفاده مستقیم از Swal ***
-            Swal.fire({
-                icon: 'error',
-                title: 'خطا',
-                text: data.detail || 'نام کاربری یا رمز عبور اشتباه است'
-            });
+        if (!username || !password) {
+            showError('لطفاً نام کاربری و رمز عبور را وارد کنید');
+            return;
         }
-    } catch (error) {
-        console.error('Login error:', error);
-        // *** اصلاح شده: استفاده مستقیم از Swal ***
-        Swal.fire({
-            icon: 'error',
-            title: 'خطای ارتباط',
-            text: 'خطا در برقراری ارتباط با سرور. لطفا اتصال اینترنت خود را بررسی کنید.'
-        });
-    } finally {
-        // پایان لودینگ
-        submitBtn.disabled = false;
-        btnText.classList.remove('hidden');
-        btnLoader.classList.add('hidden');
-    }
-}
+
+        const originalText = loginBtn.innerHTML;
+        loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> در حال بررسی...';
+        loginBtn.disabled = true;
+
+        try {
+            // فرمت استاندارد OAuth2 (x-www-form-urlencoded)
+            const formData = new URLSearchParams();
+            formData.append('username', username);
+            formData.append('password', password);
+
+            const response = await fetch(`${API_BASE_URL}/token`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: formData
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                localStorage.setItem('accessToken', data.access_token);
+                if(data.refresh_token) localStorage.setItem('refreshToken', data.refresh_token);
+                
+                showSuccess('ورود موفقیت‌آمیز');
+                setTimeout(() => {
+                    window.location.href = 'province.html';
+                }, 1000);
+            } else {
+                showError('نام کاربری یا رمز عبور اشتباه است');
+                loginBtn.innerHTML = originalText;
+                loginBtn.disabled = false;
+            }
+        } catch (error) {
+            console.error(error);
+            showError('خطا در برقراری ارتباط با سرور (مطمئن شوید سرور روشن است)');
+            loginBtn.innerHTML = originalText;
+            loginBtn.disabled = false;
+        }
+    });
+});
